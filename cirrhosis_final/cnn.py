@@ -11,9 +11,9 @@ import copy
 
 warnings.filterwarnings('ignore')
 
-# ---------------------------
+
 # Set random seeds for reproducibility
-# ---------------------------
+
 seed = 42
 random.seed(seed)
 np.random.seed(seed)
@@ -23,16 +23,16 @@ torch.backends.cudnn.deterministic = True
 torch.backends.cudnn.benchmark = False
 
 
-# ----------------------------
+
 # Parameters
-# ----------------------------
+
 splits_dir  = "splits"
 results_dir = "results"
 model_name  = "CNN1D"
 
-# ---------------------------
+
 # Load data
-# ---------------------------
+
 sample_order = pd.read_csv("splits/sample_order.csv")['SampleID'].tolist()
 f = pd.read_csv("cirrhosis_matrix.csv", index_col=0).loc[sample_order]
 l = pd.read_csv("splits/labels.csv", index_col=0).loc[sample_order]
@@ -44,9 +44,8 @@ y = l.values.flatten().astype(np.int64)
 X = X[:, np.newaxis, :]
 input_length = X.shape[2]
 
-# ---------------------------
+
 # Dataset class
-# ---------------------------
 class MicrobiomeDataset(Dataset):
     def __init__(self, X, y):
         self.X = torch.tensor(X, dtype=torch.float32)
@@ -60,9 +59,9 @@ class MicrobiomeDataset(Dataset):
 
 dataset = MicrobiomeDataset(X, y)
 
-# ---------------------------
+
 # CNN Model
-# ---------------------------
+
 class CNN1D(nn.Module):
     def __init__(self, input_length):
         super().__init__()
@@ -86,10 +85,9 @@ class CNN1D(nn.Module):
         x = x.view(x.size(0), -1)
         x = self.drop(x)
         return self.fc(x)
-
-# ---------------------------
+-
 # Stratified 10-Fold Cross-Validation
-# ---------------------------
+
 fold_metrics = []
 METRIC_COLS = ['acc', 'f1', 'precision', 'recall', 'roc_auc', 'pr_auc', 'f1_max']
 
@@ -216,9 +214,9 @@ for _, row in splits_df.iterrows():
     print(f"{fold + 1:>6} | " + "  ".join(f"{fold_m[c]:>10.4f}" for c in METRIC_COLS))
 
 
-# ---------------------------
-# Final summary — same format as RF
-# ---------------------------
+
+# Final summary 
+
 results_df = pd.DataFrame(fold_metrics)
 print(f"\n{'='*80}")
 print(f"  FINAL SUMMARY — CNN1D  ({len(splits_df)} folds)")

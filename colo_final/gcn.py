@@ -17,17 +17,17 @@ from sklearn.metrics import (accuracy_score, f1_score, precision_score,
 torch.manual_seed(42)
 np.random.seed(42)
 
-# ----------------------------
+
 # Parameters
-# ----------------------------
+
 splits_dir  = "splits"
 results_dir = "results"
 model_name  = "GCN"
 os.makedirs(results_dir, exist_ok=True)
 
-# ----------------------------
+
 # Load Data
-# ----------------------------
+
 sample_order = pd.read_csv(f"{splits_dir}/sample_order.csv")['SampleID'].tolist()
 features_df  = pd.read_csv("colo_matrix.csv", index_col=0).loc[sample_order].astype(np.float32)
 labels_df    = pd.read_csv(f"{splits_dir}/labels.csv", index_col=0).loc[sample_order].astype(np.float32)
@@ -37,27 +37,26 @@ y = labels_df["Condition"].values.astype(np.int64)  # keep as numpy
 print(f"Samples: {len(sample_order)}, Features: {features_df.shape[1]}")
 print(f"Class distribution: {dict(zip(*np.unique(y, return_counts=True)))}")
 
-# ----------------------------
+
 # Load adjacency matrix
-# ----------------------------
+
 adj      = np.load("p_colo_adj_matrix.npy")
 adj_coo  = sp.coo_matrix(adj)
 edge_index = torch.tensor(
     np.vstack((adj_coo.row, adj_coo.col)), dtype=torch.long
 )
 
-# ----------------------------
 # Create PyG dataset
-# ----------------------------
+
 dataset = []
 for i in range(len(features_df)):
     x = torch.tensor(features_df.iloc[i].values, dtype=torch.float32).unsqueeze(1)
     y_val = torch.tensor([labels_df.iloc[i]["Condition"]], dtype=torch.float32)
     dataset.append(Data(x=x, edge_index=edge_index, y=y_val))
 
-# ----------------------------
+
 # GCN Model
-# ----------------------------
+
 class GCN(nn.Module):
     def __init__(self):
         super().__init__()
@@ -77,9 +76,9 @@ class GCN(nn.Module):
         x = self.dropout(x)
         return self.lin2(x).view(-1)
 
-# ----------------------------
+
 # Evaluate function
-# ----------------------------
+
 def evaluate(model, loader, criterion):
     model.eval()
     all_probs, all_labels = [], []
@@ -94,9 +93,9 @@ def evaluate(model, loader, criterion):
             all_labels.extend(batch.y.cpu().numpy())
     return total_loss / len(loader), np.array(all_probs), np.array(all_labels)
 
-# ----------------------------
+
 # Fold loop
-# ----------------------------
+
 splits_df    = pd.read_csv(f"{splits_dir}/split_index.csv")
 fold_metrics = []
 METRIC_COLS  = ['acc', 'f1', 'precision', 'recall', 'roc_auc', 'pr_auc', 'f1_max']

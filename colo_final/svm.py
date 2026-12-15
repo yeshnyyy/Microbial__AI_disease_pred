@@ -6,9 +6,9 @@ from sklearn.svm import SVC
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn import metrics
 
-# ==========================================
+
 # PARAMETERS
-# ==========================================
+
 abundance_file = "colo_matrix.csv"
 splits_dir     = "splits"
 results_dir    = "results"
@@ -25,33 +25,33 @@ cv_grid = [
 cv_folds_inner = 5        # inner CV folds for GridSearchCV
 cv_scoring     = 'accuracy'  # MetAML SVM default
 
-# ==========================================
-# LOAD DATA — same order as RF
-# ==========================================
+
+# LOAD DATA 
+
 sample_order = pd.read_csv(f"{splits_dir}/sample_order.csv")['SampleID'].tolist()
 f = pd.read_csv(abundance_file, index_col=0).loc[sample_order]
 l = pd.read_csv(f"{splits_dir}/labels.csv", index_col=0).loc[sample_order]
 
 feat     = list(f.columns)
-f_values = f.values.astype(float)   # no normalization
+f_values = f.values.astype(float)   # already normalized
 y        = l.values.flatten().astype(int)
 
 print(f"Samples: {len(sample_order)}, Features: {len(feat)}")
 print(f"Class distribution: {dict(zip(*np.unique(y, return_counts=True)))}")
 print(f"Data range: min={f_values.min():.4f}  max={f_values.max():.4f}  (no normalization applied)")
 
-# ==========================================
+
 # LOAD SPLITS — same split_index.csv as RF
-# ==========================================
+
 splits_df  = pd.read_csv(f"{splits_dir}/split_index.csv")
 runs_n     = splits_df['run'].nunique()
 cv_folds   = splits_df['fold'].nunique()
 
 print(f"\nLoaded {len(splits_df)} splits  ({runs_n} run × {cv_folds} folds)")
 
-# ==========================================
+
 # TRAIN & EVALUATE
-# ==========================================
+
 all_metrics = []
 METRIC_COLS = ['acc', 'f1', 'precision', 'recall', 'roc_auc', 'pr_auc', 'f1_max']
 
@@ -130,9 +130,9 @@ for _, row in splits_df.iterrows():
     params_str = f"C={best_params.get('C')} kernel={best_params.get('kernel')} gamma={best_params.get('gamma','NA')}"
     print(f"{fold+1:>6} | " + "  ".join(f"{fold_m[c]:>10.4f}" for c in METRIC_COLS) + f"  {params_str}")
 
-# ==========================================
+
 # FINAL SUMMARY
-# ==========================================
+
 results_df = pd.DataFrame(all_metrics)
 
 print(f"\n{'='*80}")
@@ -152,9 +152,8 @@ print(f"  {'-'*35}")
 for _, r in results_df.iterrows():
     print(f"  {int(r['fold'])+1:<6} {str(r['best_C']):>8} {str(r['best_kernel']):>10} {str(r['best_gamma']):>10}")
 
-# ==========================================
 # SAVE RESULTS
-# ==========================================
+
 results_df.to_csv(f"{results_dir}/{model_name}_fold_results.csv", index=False)
 
 print(f"\nResults → {results_dir}/{model_name}_fold_results.csv")

@@ -10,23 +10,22 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import (accuracy_score, precision_score, recall_score,
                              f1_score, roc_auc_score, precision_recall_curve, auc)
 
-# ----------------------------
+
 # Reproducibility
-# ----------------------------
+
 torch.manual_seed(42)
 np.random.seed(42)
 
-# ----------------------------
 # Parameters
-# ----------------------------
+
 splits_dir  = "splits"
 results_dir = "results"
 model_name  = "MLP"
 os.makedirs(results_dir, exist_ok=True)
 
-# ----------------------------
+
 # Load Data
-# ----------------------------
+
 sample_order = pd.read_csv(f"{splits_dir}/sample_order.csv")['SampleID'].tolist()
 f = pd.read_csv("colo_matrix.csv", index_col=0).loc[sample_order]
 l = pd.read_csv(f"{splits_dir}/labels.csv", index_col=0).loc[sample_order]
@@ -37,9 +36,9 @@ y = l.values.flatten().astype(np.int64)   # keep as numpy
 print(f"Samples: {len(sample_order)}, Features: {X.shape[1]}")
 print(f"Class distribution: {dict(zip(*np.unique(y, return_counts=True)))}")
 
-# ----------------------------
+
 # Dataset
-# ----------------------------
+
 class MicrobiomeDataset(Dataset):
     def __init__(self, X, y):
         self.X = torch.tensor(X, dtype=torch.float32)
@@ -53,9 +52,9 @@ class MicrobiomeDataset(Dataset):
 
 dataset = MicrobiomeDataset(X, y)  # create once
 
-# ----------------------------
+
 # MLP Model
-# ----------------------------
+
 class MLP(nn.Module):
     def __init__(self, input_dim):
         super().__init__()
@@ -71,9 +70,9 @@ class MLP(nn.Module):
         x = self.dropout(x)
         return self.fc3(x)
 
-# ----------------------------
+
 # Fold loop
-# ----------------------------
+
 splits_df   = pd.read_csv(f"{splits_dir}/split_index.csv")
 fold_metrics = []
 METRIC_COLS  = ['acc', 'f1', 'precision', 'recall', 'roc_auc', 'pr_auc', 'f1_max']
@@ -182,9 +181,9 @@ for _, row in splits_df.iterrows():
         'f1_max_thresh': float(thresholds[np.argmax(f1_scores)])
     }
     fold_metrics.append(fold_m)
-# ---------------------------
+
 # Average metrics across folds
-# ---------------------------
+
 metric_cols = ['acc', 'f1', 'precision', 'recall', 'roc_auc', 'pr_auc', 'f1_max']
 print(f"\n{'=' * 20} Average 10-Fold Metrics {'=' * 20}")
 for c in metric_cols:

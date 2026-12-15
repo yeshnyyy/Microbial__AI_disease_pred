@@ -4,9 +4,9 @@ import matplotlib.pyplot as plt
 import os
 from sklearn.metrics import roc_curve, precision_recall_curve, auc, average_precision_score
 
-# ----------------------------
+
 # Parameters
-# ----------------------------
+
 results_dir = "results"
 disease     = "Colorectal_cancer"
 
@@ -40,9 +40,9 @@ linestyles = {
     "GCN(Microbial Interactions based)"  : "--",
 }
 
-# ----------------------------
+
 # Load per-fold CSVs
-# ----------------------------
+
 def load_per_fold_probs(results_dir, prefix):
     folds = []
     files = sorted([
@@ -59,17 +59,17 @@ def load_per_fold_probs(results_dir, prefix):
         folds.append((y_true, y_prob))
     return folds
 
-# ----------------------------
+
 # F-max per fold
-# ----------------------------
+
 def compute_fmax(y_true, y_prob):
     prec, rec, _ = precision_recall_curve(y_true, y_prob)
     f1 = 2 * prec * rec / (prec + rec + 1e-8)
     return float(np.max(f1))
 
-# ----------------------------
+
 # Compute ALL metrics in one pass per model
-# ----------------------------
+
 def compute_macro_metrics(folds, n_grid=200):
     mean_fpr = np.linspace(0, 1, n_grid)
     mean_rec = np.linspace(0, 1, n_grid)
@@ -80,21 +80,21 @@ def compute_macro_metrics(folds, n_grid=200):
     fmax_scores          = []
 
     for y_true, y_prob in folds:
-        # --- ROC ---
+        # ROC
         fpr, tpr, _   = roc_curve(y_true, y_prob)
         tpr_interp    = np.interp(mean_fpr, fpr, tpr)
         tpr_interp[0] = 0.0
         tprs.append(tpr_interp)
         roc_scores.append(auc(fpr, tpr))
 
-        # --- PR ---
+        # PR 
         prec, rec, _ = precision_recall_curve(y_true, y_prob)
         idx          = np.argsort(rec)
         prec_interp  = np.interp(mean_rec, rec[idx], prec[idx])
         precs.append(prec_interp)
         ap_scores.append(average_precision_score(y_true, y_prob))
 
-        # --- F-max ---
+        # F-max
         fmax_scores.append(compute_fmax(y_true, y_prob))
 
     mean_tpr      = np.mean(tprs,  axis=0)
@@ -116,9 +116,9 @@ def compute_macro_metrics(folds, n_grid=200):
         "n_folds"   : len(folds),
     }
 
-# ----------------------------
+ 
 # Run once per model
-# ----------------------------
+
 results     = {}
 baseline_pr = 0.5
 
@@ -131,7 +131,7 @@ print(f"  {'-'*82}")
 for model_name, prefix in models.items():
     folds = load_per_fold_probs(results_dir, prefix)
     if not folds:
-        print(f"  ⚠️  SKIPPED {model_name:<22} — no files (prefix='{prefix}')")
+        print(f"  SKIPPED {model_name:<22} — no files (prefix='{prefix}')")
         continue
 
     m = compute_macro_metrics(folds)
@@ -140,7 +140,7 @@ for model_name, prefix in models.items():
     if baseline_pr == 0.5:
         baseline_pr = m["baseline"]
 
-    print(f"  ✅ {model_name:<25} "
+    print(f"   {model_name:<25} "
           f"{m['macro_roc']:.3f} ± {m['std_roc']:.3f}   "
           f"{m['macro_ap']:.3f}  ± {m['std_ap']:.3f}   "
           f"{m['macro_fmax']:.3f} ± {m['std_fmax']:.3f}   "
@@ -174,9 +174,9 @@ ax.grid(True, alpha=0.25, linestyle='--')
 plt.tight_layout()
 plt.show()
 
-# ----------------------------
+
 # Plot 2 — PR Curve
-# ----------------------------
+
 fig, ax = plt.subplots(figsize=(8, 7))
 ax.axhline(y=baseline_pr, color='#999', linestyle='--', lw=1.4,
            label=f'Random (PR-AUC ≈ {baseline_pr:.3f})', zorder=1)
